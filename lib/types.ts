@@ -10,6 +10,7 @@ export type ReadingView = {
   latitude: number;
   longitude: number;
   receivedAt: string;
+  measuredAt?: string;
 };
 
 export type PublicReading = ReadingView & {

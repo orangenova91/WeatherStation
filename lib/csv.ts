@@ -1,7 +1,7 @@
 import type { ReadingView } from "@/lib/types";
-import { formatReceivedAt } from "@/lib/time";
+import { formatReceivedAt, readingTime } from "@/lib/time";
 
-const headers = ["수신 시각", "기기명", "센서명", "온도", "습도", "기압", "위치명", "위도", "경도", "발신자명"];
+const headers = ["측정 시각", "기기명", "센서명", "온도", "습도", "기압", "위치명", "위도", "경도", "발신자명"];
 
 function formatCoordinate(value: number) {
   return Number.isFinite(value) ? value.toFixed(5) : "";
@@ -26,7 +26,7 @@ export function readingsToCsv(readings: ReadingView[], timeZone: string) {
     headers.map(csvText).join(","),
     ...readings.map((reading) =>
       [
-        csvText(formatReceivedAt(reading.receivedAt, true, timeZone)),
+        csvText(formatReceivedAt(readingTime(reading), true, timeZone)),
         csvText(reading.deviceName),
         csvText(reading.sensorName),
         quoteCell(formatMeasure(reading.temperature)),

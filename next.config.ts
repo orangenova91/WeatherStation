@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
     "/download/weather_station_aht20_bmp280.ino": [
       "./arduino_ide/weather_station_aht20_bmp280/weather_station_aht20_bmp280.ino",
     ],
+    "/download/weather_station_aht20_bmp280_sync.ino": [
+      "./arduino_ide/weather_station_aht20_bmp280_sync/weather_station_aht20_bmp280_sync.ino",
+    ],
   },
   cacheComponents: true,
   partialPrefetching: true,

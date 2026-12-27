@@ -24,6 +24,8 @@ export type StationGuideContent = {
   measureNotes: string[];
   receiveCheck: string[];
   receiveNotes: string[];
+  wifiSetup?: string[];
+  wifiNotes?: string[];
 };
 
 const fields = [
@@ -139,7 +141,7 @@ export function StationGuide({ content }: { content: StationGuideContent }) {
   const stepDetails: Record<number, ReactNode> = {
     0: <WiringTable wiring={content.wiring} note={content.wiringNote} />,
     1: <StepGuide items={sheetSetup} notes={sheetNotes} />,
-    2: <StepGuide items={wifiSetup} notes={wifiNotes} />,
+    2: <StepGuide items={content.wifiSetup ?? wifiSetup} notes={content.wifiNotes ?? wifiNotes} />,
     4: <StepGuide items={content.measureSetup} notes={content.measureNotes} />,
     5: <StepGuide items={content.receiveCheck} notes={content.receiveNotes} />,
   };

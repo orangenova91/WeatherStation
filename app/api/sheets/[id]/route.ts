@@ -2,6 +2,7 @@ import { getSession } from "@/lib/auth";
 import { connectDb, isDatabaseError } from "@/lib/db";
 import { jsonError, readJson } from "@/lib/http";
 import { isObjectId } from "@/lib/tokens";
+import { Device } from "@/models/Device";
 import { Reading } from "@/models/Reading";
 import { Sheet } from "@/models/Sheet";
 
@@ -53,6 +54,7 @@ export async function DELETE(_request: Request, ctx: RouteContext<"/api/sheets/[
     if (!sheet) return jsonError("시트를 찾을 수 없습니다.", 404);
 
     await Reading.deleteMany({ sheetId: id });
+    await Device.deleteMany({ sheetId: id });
 
     return Response.json({ ok: true });
   } catch (error) {
