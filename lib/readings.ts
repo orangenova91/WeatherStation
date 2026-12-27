@@ -46,6 +46,7 @@ type ReadingLike = {
   sensorName: string;
   temperature: number;
   humidity: number;
+  pressure?: number | null;
   locationName: string;
   latitude: number;
   longitude: number;
@@ -60,6 +61,7 @@ export function toReadingView(doc: ReadingLike): ReadingView {
     sensorName: doc.sensorName,
     temperature: doc.temperature,
     humidity: doc.humidity,
+    ...(typeof doc.pressure === "number" && Number.isFinite(doc.pressure) ? { pressure: doc.pressure } : {}),
     locationName: doc.locationName,
     latitude: doc.latitude,
     longitude: doc.longitude,
@@ -214,6 +216,7 @@ export async function createReading(sheetId: string, input: IngestInput) {
     sensorName: input.sensorName,
     temperature: input.temperature,
     humidity: input.humidity,
+    ...(input.pressure !== undefined ? { pressure: input.pressure } : {}),
     locationName: input.locationName,
     latitude: input.latitude,
     longitude: input.longitude,

@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   outputFileTracingIncludes: {
     "/download/weather_station.ino": ["./arduino_ide/weather_station/weather_station.ino"],
+    "/download/weather_station_aht20_bmp280.ino": [
+      "./arduino_ide/weather_station_aht20_bmp280/weather_station_aht20_bmp280.ino",
+    ],
   },
   cacheComponents: true,
   partialPrefetching: true,

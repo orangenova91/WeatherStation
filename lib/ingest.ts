@@ -4,6 +4,7 @@ export type IngestInput = {
   sensorName: string;
   temperature: number;
   humidity: number;
+  pressure?: number;
   locationName: string;
   latitude: number;
   longitude: number;
@@ -59,6 +60,19 @@ export function parseIngestBody(
     return { ok: false, error: "경도는 -180에서 180 사이여야 합니다." };
   }
 
+  const pressurePresent = data.pressure !== undefined && data.pressure !== null && data.pressure !== "";
+  let pressure: number | undefined;
+  if (pressurePresent) {
+    const parsedPressure = readNumber(data.pressure);
+    if (parsedPressure === null) {
+      return { ok: false, error: "기압은 숫자여야 합니다." };
+    }
+    if (parsedPressure < 300 || parsedPressure > 1100) {
+      return { ok: false, error: "기압은 300에서 1100 hPa 사이여야 합니다." };
+    }
+    pressure = parsedPressure;
+  }
+
   return {
     ok: true,
     value: {
@@ -67,6 +81,7 @@ export function parseIngestBody(
       sensorName: sensorName.value,
       temperature,
       humidity,
+      ...(pressure !== undefined ? { pressure } : {}),
       locationName: locationName.value,
       latitude,
       longitude,

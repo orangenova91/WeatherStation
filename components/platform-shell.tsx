@@ -90,7 +90,7 @@ export function PlatformShell({ user, children }: PlatformShellProps) {
           <Link href="/" onClick={closeMenu} className={navClass(pathname === "/")}>
             공유 지도
           </Link>
-          <Link href="/guide" onClick={closeMenu} className={navClass(pathname === "/guide")}>
+          <Link href="/guide" onClick={closeMenu} className={navClass(pathname === "/guide" || pathname.startsWith("/guide/"))}>
             기상대 설치 방법
           </Link>
           {user ? (

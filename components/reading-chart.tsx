@@ -78,6 +78,7 @@ function buildChart(readings: ReadingView[]) {
 
   const temperature = new Map<number, ChartRow>();
   const humidity = new Map<number, ChartRow>();
+  const pressure = new Map<number, ChartRow>();
 
   for (const reading of readings) {
     const time = new Date(reading.receivedAt).getTime();
@@ -93,6 +94,11 @@ function buildChart(readings: ReadingView[]) {
       if (row[key] === undefined) row[key] = reading.humidity;
       humidity.set(time, row);
     }
+    if (typeof reading.pressure === "number" && Number.isFinite(reading.pressure)) {
+      const row = pressure.get(time) ?? { time };
+      if (row[key] === undefined) row[key] = reading.pressure;
+      pressure.set(time, row);
+    }
   }
 
   const byTime = (rows: Map<number, ChartRow>) => [...rows.values()].sort((a, b) => a.time - b.time);
@@ -101,6 +107,7 @@ function buildChart(readings: ReadingView[]) {
     series,
     temperature: byTime(temperature),
     humidity: byTime(humidity),
+    pressure: byTime(pressure),
     maxPoints: series.reduce((max, item) => Math.max(max, item.count), 0),
   };
 }
@@ -203,6 +210,9 @@ export function ReadingChart({ readings, timeZone }: { readings: ReadingView[]; 
       ) : null}
       <MeasureChart title="온도" unit="°C" data={chart.temperature} series={chart.series} timeZone={timeZone} />
       <MeasureChart title="습도" unit="%" data={chart.humidity} series={chart.series} timeZone={timeZone} />
+      {chart.pressure.length > 0 ? (
+        <MeasureChart title="기압" unit="hPa" data={chart.pressure} series={chart.series} timeZone={timeZone} />
+      ) : null}
     </div>
   );
 }
