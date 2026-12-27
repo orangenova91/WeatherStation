@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { PublicMapStats, PublicReading } from "@/lib/types";
-import { formatReceivedAt, viewerTimeZone } from "@/lib/time";
+import { formatReceivedAt, readingTime, viewerTimeZone } from "@/lib/time";
 
 const freshWindowMs = 60 * 60 * 1000;
 
@@ -197,7 +197,7 @@ function popupHtml(reading: PublicReading) {
       ${popupRow("Temperature", `${formatMeasure(reading.temperature)}°C`)}
       ${popupRow("Humidity", `${formatMeasure(reading.humidity)}%`)}
       ${popupRow("Pressure", typeof reading.pressure === "number" && Number.isFinite(reading.pressure) ? `${formatMeasure(reading.pressure)} hPa` : "—")}
-      ${popupRow("Received", escapeHtml(formatReceivedAt(reading.receivedAt, true, viewerTimeZone())))}
+      ${popupRow(reading.measuredAt ? "Measured" : "Received", escapeHtml(formatReceivedAt(readingTime(reading), true, viewerTimeZone())))}
       ${popupRow("Sender Name", escapeHtml(reading.senderName))}
     </div>
   </div>`;
@@ -585,7 +585,7 @@ export default function MapCanvas({
     if (!map || !group) return;
 
     group.clearLayers();
-    const ordered = [...markers].sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
+    const ordered = [...markers].sort((a, b) => readingTime(a).localeCompare(readingTime(b)));
     ordered.forEach((reading, index) => {
       // Leaflet z-index is pixel y + offset; the step must exceed the marker size so recency beats position.
       L.marker([reading.latitude, reading.longitude], {

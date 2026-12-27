@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatReceivedAt } from "@/lib/time";
+import { formatReceivedAt, readingTime } from "@/lib/time";
 import type { ReadingView } from "@/lib/types";
 
 const seriesColors = ["#d89a2b", "#12202a", "#3d6b58", "#9f2d3a", "#2f5d8c", "#7a5b3a", "#5d6b74"];
@@ -81,7 +81,7 @@ function buildChart(readings: ReadingView[]) {
   const pressure = new Map<number, ChartRow>();
 
   for (const reading of readings) {
-    const time = new Date(reading.receivedAt).getTime();
+    const time = new Date(readingTime(reading)).getTime();
     if (!Number.isFinite(time)) continue;
     const key = seriesKey(reading);
     if (Number.isFinite(reading.temperature)) {

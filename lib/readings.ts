@@ -1,5 +1,6 @@
 import { connectDb } from "@/lib/db";
-import type { IngestInput } from "@/lib/ingest";
+import { MAX_FUTURE_SKEW_SEC, type BatchIngestInput, type IngestInput } from "@/lib/ingest";
+import { readingTime } from "@/lib/time";
 import { Reading } from "@/models/Reading";
 import { Sheet } from "@/models/Sheet";
 import type { PublicMapStats, PublicReading, ReadingView, SheetSummary } from "@/lib/types";
@@ -51,7 +52,12 @@ type ReadingLike = {
   latitude: number;
   longitude: number;
   receivedAt: Date;
+  measuredAt?: Date | null;
 };
+
+function newestFirst(readings: ReadingView[]) {
+  return readings.sort((a, b) => readingTime(b).localeCompare(readingTime(a)));
+}
 
 export function toReadingView(doc: ReadingLike): ReadingView {
   return {
@@ -66,13 +72,28 @@ export function toReadingView(doc: ReadingLike): ReadingView {
     latitude: doc.latitude,
     longitude: doc.longitude,
     receivedAt: doc.receivedAt.toISOString(),
+    ...(doc.measuredAt ? { measuredAt: doc.measuredAt.toISOString() } : {}),
   };
 }
 
 export async function listSheetReadings(sheetId: string, limit = 100) {
   await connectDb();
-  const docs = await Reading.find({ sheetId }).sort({ receivedAt: -1 }).limit(limit);
-  return docs.map((doc) => toReadingView(doc));
+  const docs = await Reading.find({ sheetId }).sort({ receivedAt: -1 }).limit(limit).lean();
+  const recent = newestFirst(docs.map((doc) => toReadingView(doc)));
+  if (recent.length < limit) return recent;
+
+  // 측정 시각은 수신 시각보다 크게 늦을 수 없으므로, 이 범위 안에서만 다시 고르면 된다.
+  const oldest = new Date(readingTime(recent[recent.length - 1])).getTime();
+  const lastReceived = docs[docs.length - 1].receivedAt.getTime();
+  const from = oldest - MAX_FUTURE_SKEW_SEC * 1000;
+  if (from > lastReceived) return recent;
+
+  const earlier = await Reading.find({
+    sheetId,
+    receivedAt: { $gte: new Date(from), $lte: new Date(lastReceived) },
+    _id: { $nin: docs.map((doc) => doc._id) },
+  }).lean();
+  return newestFirst([...recent, ...earlier.map((doc) => toReadingView(doc))]).slice(0, limit);
 }
 
 export async function countSheetReadings(sheetId: string) {
@@ -83,7 +104,7 @@ export async function countSheetReadings(sheetId: string) {
 export async function listAllSheetReadings(sheetId: string) {
   await connectDb();
   const docs = await Reading.find({ sheetId }).sort({ receivedAt: -1 }).lean();
-  return docs.map((doc) => toReadingView(doc));
+  return newestFirst(docs.map((doc) => toReadingView(doc)));
 }
 
 type LatestPublicReading = ReadingLike & {
@@ -122,10 +143,12 @@ export async function listPublicReadings(limit = 200): Promise<PublicReading[]> 
     },
   ]);
 
-  return docs.map((doc) => ({
-    ...toReadingView(doc),
-    sheetName: doc.sheet?.[0]?.name ?? "알 수 없는 시트",
-  }));
+  return docs
+    .map((doc) => ({
+      ...toReadingView(doc),
+      sheetName: doc.sheet?.[0]?.name ?? "알 수 없는 시트",
+    }))
+    .sort((a, b) => readingTime(b).localeCompare(readingTime(a)));
 }
 
 export async function listPublicMapData(limit = 200): Promise<{
@@ -227,4 +250,57 @@ export async function createReading(sheetId: string, input: IngestInput) {
     receivedAt: new Date(),
   });
   return toReadingView(doc);
+}
+
+/** 이미 저장된 (기기, 측정 시각)은 건너뛰고 새로 저장한 기록만 돌려준다. */
+export async function createBatchReadings(sheetId: string, input: BatchIngestInput) {
+  if (input.readings.length === 0) return [];
+  await connectDb();
+  await Reading.init();
+
+  const receivedAt = Date.now();
+  const sheetObjectId = new mongoose.Types.ObjectId(sheetId);
+  const ordered = [...input.readings].sort((a, b) => a.measuredAt.getTime() - b.measuredAt.getTime());
+  const operations = ordered.map((reading, index) => ({
+      updateOne: {
+        filter: { sheetId: sheetObjectId, deviceId: input.deviceId, measuredAt: reading.measuredAt },
+        update: {
+          $setOnInsert: {
+            sheetId: sheetObjectId,
+            deviceId: input.deviceId,
+            measuredAt: reading.measuredAt,
+            senderName: reading.senderName,
+            deviceName: reading.deviceName,
+            sensorName: reading.sensorName,
+            temperature: reading.temperature,
+            humidity: reading.humidity,
+            ...(reading.pressure !== undefined ? { pressure: reading.pressure } : {}),
+            locationName: reading.locationName,
+            latitude: reading.latitude,
+            longitude: reading.longitude,
+            location: { type: "Point", coordinates: [reading.longitude, reading.latitude] },
+            // 수신 시각 순서가 측정 순서와 같도록 1ms씩 차이를 둔다.
+            receivedAt: new Date(receivedAt - (ordered.length - 1 - index)),
+          },
+        },
+        upsert: true,
+      },
+    }));
+
+  let ids: unknown[];
+  try {
+    const result = await Reading.bulkWrite(operations, { ordered: false });
+    ids = Object.values(result.upsertedIds);
+  } catch (error) {
+    // 같은 묶음이 동시에 들어오면 한쪽은 중복 키 오류가 난다.
+    const bulkError = error as { code?: number; writeErrors?: { code?: number }[]; result?: { upsertedIds?: object } };
+    const writeErrors = bulkError.writeErrors ?? [];
+    const onlyDuplicates =
+      bulkError.code === 11000 && writeErrors.every((item) => (item.code ?? 11000) === 11000);
+    if (!onlyDuplicates) throw error;
+    ids = Object.values(bulkError.result?.upsertedIds ?? {});
+  }
+  if (ids.length === 0) return [];
+  const docs = await Reading.find({ _id: { $in: ids } }).sort({ measuredAt: 1 }).lean();
+  return docs.map((doc) => toReadingView(doc));
 }

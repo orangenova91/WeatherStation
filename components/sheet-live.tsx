@@ -6,7 +6,7 @@ import { ReadingChart } from "@/components/reading-chart";
 import { SheetDeleteButton } from "@/components/sheet-delete-button";
 import { SheetShareToggle } from "@/components/sheet-share-toggle";
 import { useViewerTimeZone } from "@/components/use-viewer-time-zone";
-import { formatReceivedAt } from "@/lib/time";
+import { formatReceivedAt, readingTime } from "@/lib/time";
 import { formatIngestToken } from "@/lib/tokens";
 import { EXAMPLE_READING, type PublicReading, type ReadingView } from "@/lib/types";
 
@@ -105,7 +105,11 @@ export function SheetLive({
       }
       setReadings((current) => {
         if (current.some((item) => item.id === reading.id)) return current;
-        return [reading, ...current].slice(0, 100);
+        const time = readingTime(reading);
+        const index = current.findIndex((item) => readingTime(item) <= time);
+        const next = [...current];
+        next.splice(index === -1 ? next.length : index, 0, reading);
+        return next.slice(0, 100);
       });
     };
     source.onerror = () => {
@@ -280,7 +284,7 @@ export function SheetLive({
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="min-w-0 truncate text-sm font-medium">{reading.locationName}</p>
                     <p className="shrink-0 font-mono text-xs text-muted">
-                      {formatReceivedAt(reading.receivedAt, true, timeZone)}
+                      {formatReceivedAt(readingTime(reading), true, timeZone)}
                     </p>
                   </div>
                   <p className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-base">
@@ -301,7 +305,7 @@ export function SheetLive({
               <table className="w-full min-w-[1080px] text-left text-sm">
                 <thead className="bg-paper text-xs text-muted">
                   <tr>
-                    <th className="px-4 py-3 font-medium">수신 시각</th>
+                    <th className="px-4 py-3 font-medium">측정 시각</th>
                     <th className="px-4 py-3 font-medium">기기명</th>
                     <th className="px-4 py-3 font-medium">센서명</th>
                     <th className="px-4 py-3 font-medium">온도</th>
@@ -319,7 +323,7 @@ export function SheetLive({
                       key={reading.id}
                       className={`border-t border-line ${reading.id === freshId ? "bg-accent/10" : ""}`}
                     >
-                      <td className="px-4 py-3 font-mono text-xs">{formatReceivedAt(reading.receivedAt, true, timeZone)}</td>
+                      <td className="px-4 py-3 font-mono text-xs">{formatReceivedAt(readingTime(reading), true, timeZone)}</td>
                       <td className="px-4 py-3">{reading.deviceName}</td>
                       <td className="px-4 py-3">{reading.sensorName}</td>
                       <td className="px-4 py-3 font-mono">{formatMeasure(reading.temperature)} °C</td>

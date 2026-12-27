@@ -34,6 +34,10 @@ function offsetLabel(date: Date, timeZone: string) {
   return remainder === 0 ? `UTC${sign}${hours}` : `UTC${sign}${hours}:${String(remainder).padStart(2, "0")}`;
 }
 
+export function readingTime(reading: { measuredAt?: string; receivedAt: string }) {
+  return reading.measuredAt ?? reading.receivedAt;
+}
+
 export function formatReceivedAt(value: string | number, withSeconds = true, timeZone = "UTC") {
   const date = new Date(value);
   const formatted = new Intl.DateTimeFormat("ko-KR", {
