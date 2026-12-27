@@ -5,6 +5,7 @@ export type ReadingView = {
   sensorName: string;
   temperature: number;
   humidity: number;
+  pressure?: number;
   locationName: string;
   latitude: number;
   longitude: number;
@@ -38,6 +39,7 @@ export const EXAMPLE_READING = {
   sensorName: "dht11",
   temperature: 23.4,
   humidity: 55.1,
+  pressure: 1013.2,
   locationName: "서울",
   latitude: 37.56651,
   longitude: 126.97806,

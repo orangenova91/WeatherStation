@@ -38,6 +38,10 @@ function formatMeasure(value: number) {
   }).format(value);
 }
 
+function formatPressure(value: number | undefined) {
+  return typeof value === "number" && Number.isFinite(value) ? `${formatMeasure(value)} hPa` : "—";
+}
+
 function stationKey(reading: ReadingView) {
   return `${reading.senderName}|${reading.deviceName}|${reading.locationName}`;
 }
@@ -279,9 +283,10 @@ export function SheetLive({
                       {formatReceivedAt(reading.receivedAt, true, timeZone)}
                     </p>
                   </div>
-                  <p className="flex gap-4 font-mono text-base">
+                  <p className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-base">
                     <span>{formatMeasure(reading.temperature)} °C</span>
                     <span>{formatMeasure(reading.humidity)} %</span>
+                    <span>{formatPressure(reading.pressure)}</span>
                   </p>
                   <p className="text-xs text-muted">
                     {reading.deviceName} · {reading.sensorName} · {reading.senderName}
@@ -293,7 +298,7 @@ export function SheetLive({
               ))}
             </ul>
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[980px] text-left text-sm">
+              <table className="w-full min-w-[1080px] text-left text-sm">
                 <thead className="bg-paper text-xs text-muted">
                   <tr>
                     <th className="px-4 py-3 font-medium">수신 시각</th>
@@ -301,6 +306,7 @@ export function SheetLive({
                     <th className="px-4 py-3 font-medium">센서명</th>
                     <th className="px-4 py-3 font-medium">온도</th>
                     <th className="px-4 py-3 font-medium">습도</th>
+                    <th className="px-4 py-3 font-medium">기압</th>
                     <th className="px-4 py-3 font-medium">위치명</th>
                     <th className="px-4 py-3 font-medium">위도</th>
                     <th className="px-4 py-3 font-medium">경도</th>
@@ -318,6 +324,7 @@ export function SheetLive({
                       <td className="px-4 py-3">{reading.sensorName}</td>
                       <td className="px-4 py-3 font-mono">{formatMeasure(reading.temperature)} °C</td>
                       <td className="px-4 py-3 font-mono">{formatMeasure(reading.humidity)} %</td>
+                      <td className="px-4 py-3 font-mono">{formatPressure(reading.pressure)}</td>
                       <td className="px-4 py-3">{reading.locationName}</td>
                       <td className="px-4 py-3 font-mono">{reading.latitude.toFixed(5)}</td>
                       <td className="px-4 py-3 font-mono">{reading.longitude.toFixed(5)}</td>

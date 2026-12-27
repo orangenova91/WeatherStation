@@ -7,6 +7,7 @@ const readingSchema = new Schema({
   sensorName: { type: String, required: true },
   temperature: { type: Number, required: true },
   humidity: { type: Number, required: true },
+  pressure: { type: Number },
   locationName: { type: String, required: true },
   latitude: { type: Number, required: true },
   longitude: { type: Number, required: true },
@@ -31,7 +32,7 @@ readingSchema.index({ location: "2dsphere" });
 
 export type ReadingDocument = InferSchemaType<typeof readingSchema>;
 
-if (models.Reading && !models.Reading.schema.path("senderName")) {
+if (models.Reading && (!models.Reading.schema.path("senderName") || !models.Reading.schema.path("pressure"))) {
   mongoose.deleteModel("Reading");
 }
 

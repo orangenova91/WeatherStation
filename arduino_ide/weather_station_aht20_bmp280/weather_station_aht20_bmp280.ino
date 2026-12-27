@@ -696,7 +696,7 @@ bool isDecimal(const String& value) {
 }
 
 // 고정 주소 뒤에 토큰을 붙여 JSON을 POST 한다.
-// 현재 서버는 pressure를 저장하지 않고 무시한다. 온도·습도는 그대로 수신된다.
+// pressure가 없으면 서버는 온도·습도만 저장한다. 있으면 hPa로 함께 저장한다.
 void sendToPlatform(float temp, float humi, float pressureHpa) {
   if (WiFi.status() != WL_CONNECTED) return;
   if (ingestToken.length() == 0 || senderName.length() == 0 || deviceName.length() == 0 || sensorName.length() == 0 || locationName.length() == 0) {

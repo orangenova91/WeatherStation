@@ -196,6 +196,7 @@ function popupHtml(reading: PublicReading) {
       ${popupRow("Lon", formatCoord(reading.longitude))}
       ${popupRow("Temperature", `${formatMeasure(reading.temperature)}°C`)}
       ${popupRow("Humidity", `${formatMeasure(reading.humidity)}%`)}
+      ${popupRow("Pressure", typeof reading.pressure === "number" && Number.isFinite(reading.pressure) ? `${formatMeasure(reading.pressure)} hPa` : "—")}
       ${popupRow("Received", escapeHtml(formatReceivedAt(reading.receivedAt, true, viewerTimeZone())))}
       ${popupRow("Sender Name", escapeHtml(reading.senderName))}
     </div>
